@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SENHOR GUII – 1943 | Mestre Wired</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Syncopate:wght@400;700&family=Inter:wght@300;400;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --neon-green: #00ffcc;
+            --neon-glow: 0 0 15px rgba(0, 255, 204, 0.7), 0 0 30px rgba(0, 255, 204, 0.4);
+            --silver-light: #e2e8f0;
+        }
+
+        body {
+            background-color: #000;
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            margin: 0;
+        }
+
+        h1, h2, h3, .syncopate {
+            font-family: 'Syncopate', sans-serif;
+            text-transform: uppercase;
+        }
+
+        /* Fundo 3D Canvas */
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: -1;
+        }
+
+        /* Efeito de TV/Glitch Suave */
+        .scanlines {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.1) 50%),
+                        linear-gradient(90deg, rgba(255, 0, 0, 0.02), rgba(0, 255, 0, 0.01), rgba(0, 0, 255, 0.02));
+            background-size: 100% 2px, 3px 100%;
+            z-index: 50;
+            pointer-events: none;
+            opacity: 0.3;
+        }
+
+        /* Título Animado com Reflexo */
+        .hero-title {
+            font-size: clamp(3rem, 10vw, 8rem);
+            font-weight: 900;
+            position: relative;
+            color: #fff;
+            background: linear-gradient(180deg, #fff 30%, #777 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 20px rgba(255,255,255,0.3));
+        }
+
+        .hero-title::after {
+            content: attr(data-text);
+            position: absolute;
+            left: 0;
+            top: 100%;
+            transform: scaleY(-0.6) translateY(-20%);
+            opacity: 0.2;
+            background: linear-gradient(0deg, #fff 0%, transparent 80%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Animação de Brilho Correndo */
+        .light-sweep {
+            position: absolute;
+            top: 0; left: -150%;
+            width: 50%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+            transform: skewX(-25deg);
+            animation: sweep 4s infinite;
+        }
+
+        @keyframes sweep {
+            0% { left: -150%; }
+            100% { left: 250%; }
+        }
+
+        /* Botão Neon */
+        .btn-neon {
+            background: transparent;
+            border: 2px solid var(--neon-green);
+            color: var(--neon-green);
+            box-shadow: var(--neon-glow);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            text-transform: uppercase;
+            font-weight: bold;
+            letter-spacing: 2px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-neon:hover {
+            background: var(--neon-green);
+            color: #000;
+            box-shadow: 0 0 40px var(--neon-green);
+            transform: translateY(-3px);
+        }
+
+        /* Borda RGB em Loop */
+        .rgb-border {
+            position: relative;
+            padding: 3px;
+            background: linear-gradient(45deg, #ff0000, #ff00ff, #00ffff, #00ff00, #ffff00, #ff0000);
+            background-size: 400%;
+            animation: rgb-move 10s linear infinite;
+        }
+
+        @keyframes rgb-move {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Card Estilo LOL */
+        .game-card {
+            aspect-ratio: 9/16;
+            perspective: 1000px;
+            transition: transform 0.5s;
+        }
+        
+        .game-card-inner {
+            position: relative;
+            width: 100%; height: 100%;
+            background: #111;
+            border: 1px solid rgba(255,255,255,0.1);
+            overflow: hidden;
+            transition: border 0.3s;
+        }
+
+        .game-card:hover .game-card-inner {
+            border-color: var(--neon-green);
+        }
+
+        .game-card img {
+            width: 100%; height: 100%;
+            object-fit: cover;
+            filter: grayscale(40%) contrast(110%);
+            transition: transform 0.8s;
+        }
+
+        .game-card:hover img {
+            transform: scale(1.1);
+            filter: grayscale(0%);
+        }
+
+        .card-overlay {
+            position: absolute;
+            bottom: 0; left: 0; width: 100%;
+            background: linear-gradient(transparent, rgba(0,0,0,0.9));
+            padding: 2rem 1rem;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb { background: var(--neon-green); border-radius: 10px; }
+
+        /* Academy Styles */
+        .locked-lesson {
+            filter: grayscale(1) opacity(0.5);
+            pointer-events: none;
+        }
+        
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        #academy-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0,0,0,0.95);
+            z-index: 100;
+            display: none;
+            overflow-y: auto;
+            padding: 2rem;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="bg-canvas"></canvas>
+    <div class="scanlines"></div>
+
+    <!-- Navegação -->
+    <nav class="fixed top-0 w-full z-50 px-8 py-6 flex justify-between items-center bg-gradient-to-b from-black/80 to-transparent">
+        <div class="text-2xl font-bold tracking-tighter syncopate text-white">
+            1943<span class="text-[var(--neon-green)]">.</span>SYSTEM
+        </div>
+        <div class="flex gap-8 text-sm font-bold tracking-widest">
+            <a href="#home" class="hover:text-[var(--neon-green)] transition">INÍCIO</a>
+            <a href="#jogos" class="hover:text-[var(--neon-green)] transition">JOGOS</a>
+            <a href="#academy" class="hover:text-[var(--neon-green)] transition">WIRED ACADEMY</a>
+            <a href="https://www.instagram.com/srguii1943/?hl=en" target="_blank" class="hover:text-[var(--neon-green)] transition">INSTAGRAM</a>
+        </div>
+    </nav>
+
+    <!-- Seção Hero -->
+    <section id="home" class="min-h-screen flex flex-col justify-center items-center px-4 relative">
+        <div class="text-center">
+            <h1 class="hero-title syncopate" data-text="SENHOR GUII">SENHOR GUII</h1>
+            <h1 class="hero-title syncopate text-6xl mt-[-20px] mb-8" data-text="1943">1943</h1>
+            <div class="light-sweep"></div>
+        </div>
+
+        <div id="hero-text" class="max-w-3xl text-center opacity-0">
+            <p class="text-[var(--neon-green)] font-bold text-xl mb-4 tracking-widest">MESTRE EM ENGENHARIA WIRED</p>
+            <h2 class="text-4xl md:text-5xl font-light mb-6">Bem-vindo ao centro tecnológico da 1943.</h2>
+            <p class="text-gray-400 text-lg leading-relaxed">
+                Criando experiências imersivas, jogos complexos e lógica avançada no Habblet. 
+                Onde a programação encontra a arte visual.
+            </p>
+            <div class="mt-10">
+                <a href="#jogos" class="btn-neon px-10 py-4 rounded-full inline-block">Explorar Jogos</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Seção Jogos -->
+    <section id="jogos" class="py-32 px-8 max-w-7xl mx-auto">
+        <div class="mb-20">
+            <h3 class="text-5xl font-bold mb-4">Jogos da Elite 1943</h3>
+            <div class="w-32 h-1 bg-[var(--neon-green)]"></div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
+            <!-- Jogo 1 -->
+            <div class="game-card">
+                <div class="game-card-inner rounded-xl">
+                    <img src="assets/imagens/jogo1.png" alt="Jogo 1" onerror="this.src='https://images.unsplash.com/photo-1614850523296-d8c1af93d400?auto=format&fit=crop&w=800&q=80'">
+                    <div class="card-overlay">
+                        <h4 class="text-2xl font-bold mb-2">ZAMPI CITY</h4>
+                        <p class="text-gray-400 text-sm mb-6">  Uma cidade repleta de oportunidades, onde você é livre para fazer oque quiser e ser você. Bem-vindo a Zampi City!
+.</p>
+                        <a href="https://www.habblet.city/room/6857204" class="btn-neon w-full py-3 block text-center text-xs">JOGAR AGORA</a>
+                    </div>
+                </div>
+            </div>
+            <!-- Jogo 2 -->
+            <div class="game-card">
+                <div class="game-card-inner rounded-xl">
+                    <img src="assets/imagens/jogo2.png" alt="Jogo 2" onerror="this.src='https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=800&q=80'">
+                    <div class="card-overlay">
+                        <h4 class="text-2xl font-bold mb-2">CORRIDA DE CAVALOS</h4>
+                        <p class="text-gray-400 text-sm mb-6">Aposta artificial para você se divertir. Escolha seu cavalo e venha apostar!   </p>
+                        <a href="https://www.habblet.city/room/6398756" class="btn-neon w-full py-3 block text-center text-xs">JOGAR AGORA</a>
+                    </div>
+                </div>
+            </div>
+            <!-- Jogo 3 -->
+            <div class="game-card">
+                <div class="game-card-inner rounded-xl">
+                    <img src="assets/imagens/jogo3.png" alt="Jogo 3" onerror="this.src='https://images.unsplash.com/photo-1511512578047-dfb367046420?auto=format&fit=crop&w=800&q=80'">
+                    <div class="card-overlay">
+                        <h4 class="text-2xl font-bold mb-2">BATER PENALTI</h4>
+                        <p class="text-gray-400 text-sm mb-6">Acerte o gol controlando a força do chute</p>
+                        <a href="https://www.habblet.city/room/6405604" class="btn-neon w-full py-3 block text-center text-xs">JOGAR AGORA</a>
+                    </div>
+                </div>
+            </div>
+            <!-- Jogo 4 -->
+            <div class="game-card">
+                <div class="game-card-inner rounded-xl">
+                    <img src="assets/imagens/jogo4.png" alt="Jogo 4" onerror="this.src='https://images.unsplash.com/photo-1558655146-d09347e92766?auto=format&fit=crop&w=800&q=80'">
+                    <div class="card-overlay">
+                        <h4 class="text-2xl font-bold mb-2">POSTO DE GASOLINA</h4>
+                        <p class="text-gray-400 text-sm mb-6">Abasteça carros aleatórios</p>
+                        <a href="https://www.habblet.city/room/6895919" class="btn-neon w-full py-3 block text-center text-xs">JOGAR AGORA</a>
+                    </div>
+                </div>
+            </div>
+            <!-- Jogo 5 -->
+            <div class="game-card">
+                <div class="game-card-inner rounded-xl">
+                    <img src="assets/imagens/jogo5.png" alt="Jogo 5" onerror="this.src='https://images.unsplash.com/photo-1504333638930-c8787321eee0?auto=format&fit=crop&w=800&q=80'">
+                    <div class="card-overlay">
+                        <h4 class="text-2xl font-bold mb-2">CORTAR GRAMA</h4>
+                        <p class="text-gray-400 text-sm mb-6">Multiplayer competitivo com sistema de Elo automático.</p>
+                        <a href="https://www.habblet.city/room/6895919" class="btn-neon w-full py-3 block text-center text-xs">JOGAR AGORA</a>
+                    </div>
+                </div>
+            </div>
+            <!-- Jogo 6 -->
+            <div class="game-card">
+                <div class="game-card-inner rounded-xl">
+                    <img src="assets/imagens/jogo6.png" alt="Jogo 6" onerror="this.src='https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=800&q=80'">
+                    <div class="card-overlay">
+                        <h4 class="text-2xl font-bold mb-2">CONSTRUTOR URBANO</h4>
+                        <p class="text-gray-400 text-sm mb-6">O ápice da automação Wired. Um sistema que aprende.</p>
+                        <a href="https://www.habblet.city/room/6895919" class="btn-neon w-full py-3 block text-center text-xs">JOGAR AGORA</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Seção Wired Academy -->
+    <section id="academy" class="py-32 bg-zinc-950/50 relative overflow-hidden">
+        <div class="max-w-6xl mx-auto px-8 relative z-10">
+            <div class="text-center mb-16">
+                <h3 class="text-5xl font-bold mb-6 syncopate">Wired Academy 1943</h3>
+                <p class="text-gray-400 max-w-2xl mx-auto text-lg">
+                    Domine a arte da programação lógica no Habblet. 50 níveis de puro conhecimento, do empilhamento básico à arquitetura de sistemas complexos.(ATENÇÃO: WIRED ACADEMY NÃO ESTÁ PRONTO)
+                </p>
+            </div>
+
+            <div class="rgb-border rounded-2xl">
+                <div class="bg-black p-8 md:p-12 rounded-xl">
+                    <div class="grid grid-cols-2 sm:grid-cols-5 md:grid-cols-10 gap-4" id="lesson-grid">
+                        <!-- Gerado via JS -->
+                    </div>
+                    
+                    <div class="mt-12 p-8 border border-white/10 rounded-xl glass-panel">
+                        <h4 class="text-xl font-bold mb-4 flex items-center gap-2">
+                            <span class="text-[var(--neon-green)]">●</span> Status do Curso
+                        </h4>
+                        <div class="w-full bg-white/5 h-4 rounded-full overflow-hidden">
+                            <div id="progress-bar" class="h-full bg-[var(--neon-green)] shadow-[0_0_15px_var(--neon-green)] transition-all duration-1000" style="width: 2%"></div>
+                        </div>
+                        <p class="mt-4 text-sm text-gray-500 uppercase tracking-widest" id="progress-text">Progresso: 1/50 Aulas Completas</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Modal Academy -->
+    <div id="academy-overlay">
+        <div class="max-w-4xl mx-auto py-20">
+            <div class="flex justify-between items-center mb-12">
+                <h2 id="modal-title" class="text-3xl font-bold syncopate">AULA 01</h2>
+                <button onclick="closeAcademy()" class="text-gray-500 hover:text-white text-4xl">&times;</button>
+            </div>
+            
+            <div id="quiz-container" class="space-y-8">
+                <!-- Perguntas aqui -->
+            </div>
+
+            <div class="mt-12 flex justify-end">
+                <button onclick="submitLesson()" class="btn-neon px-12 py-4 rounded-lg">Finalizar Aula</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rodapé -->
+    <footer class="py-20 px-8 text-center border-t border-white/10">
+        <div class="flex justify-center gap-8 mb-8">
+            <a href="https://www.instagram.com/srguii1943/?hl=en" target="_blank" class="text-3xl hover:text-[var(--neon-green)] transition">
+                <svg class="w-8 h-8 fill-current" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+            </a>
+        </div>
+        <p class="text-gray-600 text-sm tracking-widest uppercase">
+            Developed by SrGuii.1943 &copy; 2026 - Protocol 1943 Activated
+        </p>
+    </footer>
+
+    <script>
+        // --- THREE.JS BACKGROUND ---
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('bg-canvas'), antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+
+        // Estrelas
+        const starGeometry = new THREE.BufferGeometry();
+        const starMaterial = new THREE.PointsMaterial({ color: 0xffffff, size: 0.7 });
+        const starVertices = [];
+        for (let i = 0; i < 15000; i++) {
+            const x = (Math.random() - 0.5) * 2000;
+            const y = (Math.random() - 0.5) * 2000;
+            const z = -Math.random() * 2000;
+            starVertices.push(x, y, z);
+        }
+        starGeometry.setAttribute('position', new THREE.Float32BufferAttribute(starVertices, 3));
+        const stars = new THREE.Points(starGeometry, starMaterial);
+        scene.add(stars);
+
+        // Constelações (Linhas)
+        const lineMaterial = new THREE.LineBasicMaterial({ color: 0x00ffcc, transparent: true, opacity: 0.1 });
+        const lineGeometry = new THREE.BufferGeometry();
+        const linePoints = [];
+        for (let i = 0; i < 50; i++) {
+            linePoints.push(new THREE.Vector3((Math.random()-0.5)*500, (Math.random()-0.5)*500, -Math.random()*500));
+        }
+        lineGeometry.setFromPoints(linePoints);
+        const lines = new THREE.Line(lineGeometry, lineMaterial);
+        scene.add(lines);
+
+        camera.position.z = 1;
+
+        function animate() {
+            requestAnimationFrame(animate);
+            stars.rotation.y += 0.0002;
+            stars.rotation.x += 0.0001;
+            lines.rotation.z += 0.001;
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // --- GSAP ANIMATIONS ---
+        gsap.to("#hero-text", { opacity: 1, y: -20, duration: 1.5, delay: 0.5, ease: "power4.out" });
+
+        // --- WIRED ACADEMY LOGIC ---
+        const totalLessons = 50;
+        let unlockedLessons = localStorage.getItem('unlocked1943') ? parseInt(localStorage.getItem('unlocked1943')) : 1;
+        let currentLesson = 1;
+
+        function renderAcademy() {
+            const grid = document.getElementById('lesson-grid');
+            grid.innerHTML = '';
+            for (let i = 1; i <= totalLessons; i++) {
+                const btn = document.createElement('button');
+                btn.className = `aspect-square flex items-center justify-center rounded-lg font-bold transition-all border ${i <= unlockedLessons ? 'border-[var(--neon-green)] text-[var(--neon-green)] hover:bg-[var(--neon-green)] hover:text-black cursor-pointer' : 'border-white/10 text-white/20 locked-lesson'}`;
+                btn.innerHTML = i <= unlockedLessons ? (i < 10 ? '0' + i : i) : '<svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2c3.31 0 6 2.69 6 6v2h2v12h-16v-12h2v-2c0-3.31 2.69-6 6-6zm0 2c-2.21 0-4 1.79-4 4v2h8v-2c0-2.21-1.79-4-4-4zm-3 8h-2v8h2v-8zm10 0h-2v8h2v-8zm-5 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>';
+                btn.onclick = () => openLesson(i);
+                grid.appendChild(btn);
+            }
+            updateProgress();
+        }
+
+        function updateProgress() {
+            const percent = (unlockedLessons / totalLessons) * 100;
+            document.getElementById('progress-bar').style.width = percent + '%';
+            document.getElementById('progress-text').innerText = `Progresso: ${unlockedLessons}/${totalLessons} Aulas Desbloqueadas`;
+            
+            if (unlockedLessons === totalLessons) {
+                document.getElementById('progress-text').innerHTML = '<span class="text-[var(--neon-green)] font-bold">CERTIFICADO DISPONÍVEL!</span>';
+            }
+        }
+
+        const quizData = [
+            "Qual o wired responsável por mover mobis?",
+            "Como sincronizar dois efeitos simultâneos?",
+            "Qual o limite de empilhamento de condições?",
+            "Como criar um contador infinito?",
+            "Qual wired detecta a entrada de usuários?",
+            "Como resetar um sistema automaticamente?",
+            "Diferença entre Variável Local e Global?",
+            "Como evitar 'lag' em pilhas complexas?",
+            "O que é um 'Add-on' de Wired?",
+            "Como linkar uma porta à uma senha?"
+        ];
+
+        function openLesson(num) {
+            currentLesson = num;
+            document.getElementById('modal-title').innerText = `AULA ${num < 10 ? '0' + num : num}`;
+            const container = document.getElementById('quiz-container');
+            container.innerHTML = '';
+            
+            for (let i = 0; i < 10; i++) {
+                container.innerHTML += `
+                    <div class="p-6 glass-panel rounded-xl">
+                        <p class="mb-4 text-gray-300 font-bold">${i + 1}. ${quizData[i]} (Nível ${num})</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <label class="flex items-center gap-3 p-3 border border-white/10 rounded cursor-pointer hover:bg-white/5 transition">
+                                <input type="radio" name="q${i}" value="correct" class="accent-[var(--neon-green)]"> Resposta lógica correta
+                            </label>
+                            <label class="flex items-center gap-3 p-3 border border-white/10 rounded cursor-pointer hover:bg-white/5 transition">
+                                <input type="radio" name="q${i}" value="wrong" class="accent-[var(--neon-green)]"> Resposta incorreta
+                            </label>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            document.getElementById('academy-overlay').style.display = 'block';
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeAcademy() {
+            document.getElementById('academy-overlay').style.display = 'none';
+            document.body.style.overflow = 'auto';
+        }
+
+        function submitLesson() {
+            const inputs = document.querySelectorAll('input[type="radio"]:checked');
+            let score = 0;
+            inputs.forEach(input => {
+                if (input.value === 'correct') score++;
+            });
+
+            if (score >= 7) {
+                if (currentLesson === unlockedLessons && unlockedLessons < totalLessons) {
+                    unlockedLessons++;
+                    localStorage.setItem('unlocked1943', unlockedLessons);
+                }
+                showFeedback(`EXCELENTE! Você acertou ${score}/10. Aula desbloqueada.`);
+                renderAcademy();
+                closeAcademy();
+                
+                if (unlockedLessons === totalLessons) {
+                    showCertificate();
+                }
+            } else {
+                showFeedback(`FALHA NO PROTOCOLO. Você acertou apenas ${score}/10. Mínimo necessário: 7.`, true);
+            }
+        }
+
+        function showFeedback(msg, isError = false) {
+            const fb = document.createElement('div');
+            fb.className = `fixed bottom-10 left-1/2 -translate-x-1/2 px-8 py-4 rounded-full z-[200] font-bold tracking-widest ${isError ? 'bg-red-600' : 'bg-[var(--neon-green)] text-black'}`;
+            fb.innerText = msg;
+            document.body.appendChild(fb);
+            setTimeout(() => fb.remove(), 4000);
+        }
+
+        function showCertificate() {
+            // Placeholder para certificado final
+            const cert = document.createElement('div');
+            cert.className = "fixed inset-0 z-[300] bg-black flex items-center justify-center p-8";
+            cert.innerHTML = `
+                <div class="max-w-4xl w-full border-8 border-double border-[var(--neon-green)] p-12 text-center bg-zinc-900 shadow-[0_0_100px_var(--neon-green)]">
+                    <h1 class="text-6xl syncopate mb-8">CERTIFICADO</h1>
+                    <p class="text-2xl mb-4">A WIRED ACADEMY 1943 CERTIFICA QUE</p>
+                    <h2 class="text-5xl font-bold text-[var(--neon-green)] mb-12">MESTRE WIRED ELITE</h2>
+                    <p class="text-xl text-gray-400 mb-20">Completou com perfeição todos os protocolos de lógica avançada e engenharia de sistemas no Habblet.</p>
+                    <div class="flex justify-between border-t border-white/20 pt-8">
+                        <div>
+                            <p class="font-bold">AUTENTICAÇÃO: 1943-VOID-SEC</p>
+                        </div>
+                        <div>
+                            <p class="font-bold italic">SrGuii.1943</p>
+                            <p class="text-xs">Fundador & Mestre Wired</p>
+                        </div>
+                    </div>
+                    <button onclick="this.parentElement.parentElement.remove()" class="mt-12 text-xs opacity-50 underline">Fechar</button>
+                </div>
+            `;
+            document.body.appendChild(cert);
+        }
+
+        // Inicializar
+        renderAcademy();
+    </script>
+</body>
+</html>
